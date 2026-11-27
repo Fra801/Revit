@@ -1,8 +1,9 @@
 // Revit: chat con Gemini que busca en Google y muestra las fuentes.
 import { MODELS, chatWithRetry, probe, hostOf } from "./gemini.js";
 import { md, withCitations, esc } from "./md.js";
+import { checkLink, virusTotalUrl } from "./links.js";
 
-export const APP_VERSION = "6";
+export const APP_VERSION = "7";
 
 const $ = s => document.querySelector(s);
 const SKEY = "revit.settings", CKEY = "revit.chats", NKEY = "revit.nosearch";
@@ -26,6 +27,7 @@ const ICON = {
   redo: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/></svg>',
   warn: '<svg viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>',
   search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
 };
 
@@ -238,7 +240,8 @@ function fillBot(el, m, last) {
     h += `<div class="note err">${ICON.warn}<span>${esc(m.error)}${m.errorAct ? ` <button data-act="${m.errorAct}">${m.errorAct === "settings" ? "Abrir ajustes" : ""}</button>` : ""}</span></div>`;
   }
   if (!m.pending) {
-    h += `<div class="actions">${m.text ? `<button class="icon" data-act="copy" title="Copiar">${ICON.copy}</button>` : ""}${last ? `<button class="icon" data-act="redo" title="Volver a responder">${ICON.redo}</button>` : ""}</div>`;
+    const nDl = (m.text.match(/\]\(https?:\/\//g) || []).length;
+    h += `<div class="actions">${nDl > 1 ? `<button class="lk all" data-act="checkall">${ICON.check}Verificar todos</button>` : ""}${m.text ? `<button class="icon" data-act="copy" title="Copiar">${ICON.copy}</button>` : ""}${last ? `<button class="icon" data-act="redo" title="Volver a responder">${ICON.redo}</button>` : ""}</div>`;
   }
   el.innerHTML = h;
   // Las sugerencias de búsqueda de Google traen su propio HTML y CSS: van aisladas en un shadow root.
@@ -257,6 +260,14 @@ thread.addEventListener("click", async e => {
   const m = b.closest(".msg")?._m;
   const act = b.dataset.act;
   if (act === "settings") openSettings();
+  else if (act === "check") checkOne(b);
+  else if (act === "vt") {
+    const url = b.dataset.url;
+    try { await navigator.clipboard.writeText(url); } catch { /* sin portapapeles */ }
+    window.open(virusTotalUrl(url), "_blank", "noopener");
+    toast("Abriendo VirusTotal. Si no aparece, pegá el enlace (ya está copiado).");
+  }
+  else if (act === "checkall") b.closest(".msg").querySelectorAll('[data-act="check"]').forEach(x => checkOne(x));
   else if (act === "copy" && m) {
     try { await navigator.clipboard.writeText(m.text); toast("Copiado"); } catch { toast("No se pudo copiar"); }
   } else if (act === "redo" && cur && !busy) {
@@ -265,6 +276,25 @@ thread.addEventListener("click", async e => {
     if (u?.role === "user") { cur.messages.pop(); send(u.text); }
   }
 });
+
+const checked = new Map(); // URL → resultado (para no repetir la comprobación)
+
+async function checkOne(btn) {
+  const url = btn.dataset.url;
+  const out = btn.parentElement.querySelector(".lk-res");
+  if (btn.disabled) return;
+  btn.disabled = true;
+  out.className = "lk-res wait";
+  out.textContent = "Comprobando…";
+  let r = checked.get(url);
+  if (!r) { r = await checkLink(url); checked.set(url, r); }
+  out.className = "lk-res " + r.state;
+  out.textContent = r.text;
+  out.title = r.detail || "";
+  btn.disabled = false;
+  btn.textContent = "Volver a verificar";
+  btn.onclick = () => checked.delete(url);
+}
 
 function nearBottom() {
   return thread.scrollHeight - thread.scrollTop - thread.clientHeight < 140;

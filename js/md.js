@@ -55,20 +55,32 @@ function link(t, u) {
   const tag = ext ? `<span class="file">.${ext.toLowerCase()}</span>`
     : SHORT_RE.test(host) ? `<span class="file bad">intermedio</span>`
     : `<span class="file page">página</span>`;
-  return `<a class="dl" href="${u}" target="_blank" rel="noopener" title="${u}">${t}</a>` + tag +
-    (host ? `<span class="host">${host}</span>` : "");
+  return `<span class="dlwrap"><a class="dl" href="${u}" target="_blank" rel="noopener" title="${u}">${t}</a>` + tag +
+    (host ? `<span class="host">${host}</span>` : "") +
+    `<span class="lk-tools"><button type="button" class="lk" data-act="check" data-url="${u}">Verificar</button>` +
+    `<button type="button" class="lk" data-act="vt" data-url="${u}">VirusTotal</button><span class="lk-res"></span></span></span>`;
+}
+
+// Los botones Verificar / VirusTotal van al final del ítem, no en medio del texto.
+const TOOLS_RE = /<span class="lk-tools">.*?<span class="lk-res"><\/span><\/span>/g;
+function toolsLast(h) {
+  const tools = h.match(TOOLS_RE);
+  return tools ? h.replace(TOOLS_RE, "") + tools.join("") : h;
 }
 
 function inline(s, sources) {
   const codes = [];
   s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0003${codes.length - 1}\u0004`; });
   s = esc(s);
-  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => link(t, u));
-  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, (_, a, u) => `${a}<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  const links = [];
+  const keep = h => { links.push(h); return `\u0005${links.length - 1}\u0006`; };
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => keep(link(t, u)));
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, (_, a, u) => a + keep(`<a href="${u}" target="_blank" rel="noopener">${u}</a>`));
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/__([^_]+)__/g, "<strong>$1</strong>");
   s = s.replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<em>$2</em>").replace(/(^|[^_\w])_([^_\s][^_]*?)_(?![_\w])/g, "$1<em>$2</em>");
   s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
   s = s.replace(/\u0003(\d+)\u0004/g, (_, i) => `<code>${esc(codes[+i])}</code>`);
+  s = s.replace(/\u0005(\d+)\u0006/g, (_, i) => links[+i]);
   s = s.replace(new RegExp(C0 + "([\\d,]+)" + C1, "g"), (_, list) => {
     const links = list.split(",").map(n => {
       const src = sources?.[+n];
@@ -134,7 +146,7 @@ export function md(text, sources) {
       for (const it of items) {
         if (it.depth && !open) { html += "<ul>"; open = true; }
         if (!it.depth && open) { html += "</ul>"; open = false; }
-        html += `<li>${it.text.split("\n").map(t => inline(t, sources)).join("<br>")}</li>`;
+        html += `<li>${toolsLast(it.text.split("\n").map(t => inline(t, sources)).join("<br>"))}</li>`;
       }
       if (open) html += "</ul>";
       out.push(html + `</${tag}>`);

@@ -2,7 +2,7 @@
 import { MODELS, chatWithRetry, probe, hostOf } from "./gemini.js";
 import { md, withCitations, esc } from "./md.js";
 
-export const APP_VERSION = "2";
+export const APP_VERSION = "3";
 
 const $ = s => document.querySelector(s);
 const SKEY = "revit.settings", CKEY = "revit.chats", NKEY = "revit.nosearch";
@@ -277,7 +277,7 @@ thread.addEventListener("scroll", () => $(".top").classList.toggle("scrolled", t
 function systemPrompt(search) {
   const hoy = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   return [
-    "Sos Revit, un buscador de enlaces de descarga. Tu única tarea es encontrar dónde descargar lo que el usuario pide (programas, apps, drivers, documentos, archivos, actualizaciones) y darle los enlaces.",
+    "Sos Revit, un buscador de enlaces de descarga. Tu única tarea es encontrar dónde descargar lo que el usuario pide y darle los enlaces. Puede ser cualquier tipo de archivo: programas, apps y APK, drivers, firmware, actualizaciones, versiones viejas, libros y documentos libres, música o videos de uso libre, ROMs y juegos de dominio público, fuentes tipográficas, plantillas, datasets, etc.",
     `Hoy es ${hoy}.`,
     "Respondé en español rioplatense (voseo), salvo que el usuario te escriba en otro idioma.",
     "Reglas:",
@@ -285,11 +285,12 @@ function systemPrompt(search) {
     search
       ? "- Buscá SIEMPRE en Google antes de responder. Si podés, abrí la página de descarga para sacar el enlace exacto (el del archivo o el de la página de descarga) y la versión actual."
       : "- Ahora no podés buscar en la web: da solo la página oficial de descarga que conozcas con certeza y avisá en una línea que no pudiste verificar el enlace.",
-    "- Priorizá la página oficial del fabricante o desarrollador y las tiendas oficiales (Microsoft Store, Google Play, App Store, repositorios oficiales, GitHub del proyecto). Si das un sitio que no es oficial, marcalo como «no oficial».",
+    "- Buscá en cualquier sitio de descargas, no solo en los oficiales: páginas del fabricante, tiendas, GitHub, repositorios, espejos, Softonic, Uptodown, APKMirror, Archive.org, foros, Google Drive, Mega, MediaFire, etc. Poné primero la fuente oficial si existe, y después las alternativas. Marcá cada sitio como «oficial» o «no oficial».",
+    "- Si el usuario pide una versión vieja, un formato o un sistema en particular, buscá exactamente eso.",
     "- No des enlaces de software crackeado, pirateado o con la licencia salteada. Si piden eso, ofrecé la descarga oficial o una alternativa gratuita.",
     "- Nunca inventes un enlace: escribí solo URLs completas que hayas visto en los resultados o en las páginas que abriste.",
     "Formato de la respuesta, sin introducción ni cierre:",
-    "Por cada resultado (de 1 a 5, el mejor primero), un ítem de lista así:",
+    "Por cada resultado (hasta 10, el mejor primero; da todos los distintos que encuentres que sirvan), un ítem de lista así:",
     "- **Nombre y versión** — [Descargar](URL) · sistema o formato · oficial / no oficial",
     "Si hace falta, una línea corta debajo con el dato clave (por ejemplo, qué versión elegir). Nada más.",
   ].join("\n");

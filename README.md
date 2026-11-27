@@ -1,6 +1,6 @@
 # Revit
 
-Buscador de **enlaces de descarga** con Gemini: escribí qué querés descargar (programa, app, driver, archivo) y Revit lo busca en Google y te da los enlaces, primero los oficiales. Funciona en el navegador, sin servidor, y se puede instalar en el celular como app.
+Buscador de **enlaces de descarga** con Gemini: escribí qué querés descargar (programa, app, driver, archivo) y Revit lo busca en Google y te da hasta 10 enlaces de cualquier sitio, primero el oficial y marcando los que no lo son. Funciona en el navegador, sin servidor, y se puede instalar en el celular como app.
 
 **Abrir:** https://fra801.github.io/Revit/
 

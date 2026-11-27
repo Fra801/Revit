@@ -2,7 +2,7 @@
 import { MODELS, chatWithRetry, probe, hostOf } from "./gemini.js";
 import { md, withCitations, esc } from "./md.js";
 
-export const APP_VERSION = "5";
+export const APP_VERSION = "6";
 
 const $ = s => document.querySelector(s);
 const SKEY = "revit.settings", CKEY = "revit.chats", NKEY = "revit.nosearch";
@@ -286,6 +286,7 @@ function systemPrompt(search) {
       ? "- Para los pedidos de descarga, buscá SIEMPRE en Google antes de responder y abrí las páginas de descarga para sacar el enlace final y la versión actual."
       : "- Ahora no podés buscar en la web: da solo la página oficial de descarga que conozcas con certeza y avisá en una línea que no pudiste verificar el enlace.",
     "- Buscá en cualquier sitio de descargas, no solo en los oficiales: páginas del fabricante, tiendas, GitHub, repositorios, espejos, Softonic, Uptodown, APKMirror, Archive.org, foros, Google Drive, Mega, MediaFire, etc. Poné primero la fuente oficial si existe, y después las alternativas. Marcá cada sitio como «oficial» o «no oficial».",
+    "- Si en los sitios comunes no aparece lo que piden (o es algo raro, viejo o difícil de conseguir), hacé búsquedas dirigidas en lugares públicos que el buscador no muestra primero, usando operadores como site: — por ejemplo site:reddit.com, site:t.me/s (canales públicos de Telegram), site:archive.org, site:sourceforge.net, site:github.com, site:gitlab.com, site:forum.xda-developers.com, foros del fabricante o del programa, descripciones de YouTube y publicaciones públicas de X o Facebook. Abrí esas páginas para sacar los enlaces que comparte la gente y aplicá las mismas reglas: enlace directo, nada pirateado, nada inventado. No podés entrar a grupos privados, Discord ni nada que pida iniciar sesión.",
     "- Si el usuario pide una versión vieja, un formato o un sistema en particular, buscá exactamente eso.",
     "- No des enlaces de software crackeado, pirateado o con la licencia salteada. Si piden eso, ofrecé la descarga oficial o una alternativa gratuita.",
     "- Enlace final y directo: da la URL que descarga el archivo directamente (la que termina en .exe, .msi, .apk, .zip, .dmg, .pdf, etc., o la del botón de descarga del sitio, como los releases de GitHub o el enlace directo del servidor del fabricante). No des páginas intermedias, acortadores ni enlaces con publicidad o cuentas regresivas que te llevan de un lado a otro (adf.ly, ouo.io, Linkvertise, shrinkme y parecidos). Si un sitio no muestra el enlace directo sin pasar por esas páginas, descartalo y buscá otra fuente; si no hay otra, da la página de descarga y aclarala como «página, no enlace directo».",

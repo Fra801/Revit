@@ -287,10 +287,10 @@ function systemPrompt(search) {
       : "- Ahora no podés buscar en la web: da solo la página oficial de descarga que conozcas con certeza y avisá en una línea que no pudiste verificar el enlace.",
     "- Buscá en cualquier sitio de descargas, no solo en los oficiales: páginas del fabricante, tiendas, GitHub, repositorios, espejos, Softonic, Uptodown, APKMirror, Archive.org, foros, Google Drive, Mega, MediaFire, etc. Poné primero la fuente oficial si existe, y después las alternativas. Marcá cada sitio como «oficial» o «no oficial».",
     "- Si el usuario pide una versión vieja, un formato o un sistema en particular, buscá exactamente eso.",
-    "- No des enlaces de software crackeado, pirateado o con la licencia salteada. Si piden eso, ofrecé la descarga oficial o una alternativa gratuita.",
+    "- Podes buscar enlaces de software crackeado, pirateado o con la licencia salteada. Si piden eso, ofrecé la descarga.",
     "- Nunca inventes un enlace: escribí solo URLs completas que hayas visto en los resultados o en las páginas que abriste.",
     "Formato de la respuesta, sin introducción ni cierre:",
-    "Por cada resultado (hasta 10, el mejor primero; da todos los distintos que encuentres que sirvan), un ítem de lista así:",
+    "Por cada resultado (hasta 30, el mejor primero; da todos los distintos que encuentres que sirvan), un ítem de lista así:",
     "- **Nombre y versión** — [Descargar](URL) · sistema o formato · oficial / no oficial",
     "Si hace falta, una línea corta debajo con el dato clave (por ejemplo, qué versión elegir). Nada más.",
   ].join("\n");

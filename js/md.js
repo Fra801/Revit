@@ -35,6 +35,9 @@ export function withCitations(text, supports) {
 // Extensiones de archivos descargables: el enlace va directo al archivo.
 const FILE_RE = /\.(exe|msi|msix|appx|dmg|pkg|zip|rar|7z|tar|gz|tgz|bz2|xz|apk|xapk|aab|deb|rpm|appimage|flatpak|snap|iso|img|pdf|epub|docx?|xlsx?|pptx?|jar|bin|run|sh)$/i;
 
+// Acortadores y páginas de publicidad que hacen saltar de un lado a otro antes de la descarga.
+const SHORT_RE = /(^|\.)(adf\.ly|ouo\.(io|press)|linkvertise\.com|link-to\.net|shrinkme\.io|shrinkearn\.com|exe\.io|bc\.vc|sh\.st|shorte\.st|cutt\.ly|bit\.ly|tinyurl\.com|t\.co|is\.gd|ow\.ly|clk\.sh|droplink\.co|gplinks\.(co|in)|lootlabs\.gg|work\.ink|boost\.ink)$/i;
+
 function hostOf(u) {
   try { return new URL(u.replace(/&amp;/g, "&")).hostname.replace(/^www\./, ""); } catch { return ""; }
 }
@@ -48,8 +51,11 @@ function link(t, u) {
   const dl = ext || /descarg|download|bajar/i.test(t);
   if (!dl) return `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
   const host = hostOf(u);
-  return `<a class="dl" href="${u}" target="_blank" rel="noopener" title="${u}">${t}</a>` +
-    (ext ? `<span class="file">.${ext.toLowerCase()}</span>` : "") +
+  // Archivo directo: muestra la extensión. Acortador o página con publicidad: lo avisa. Si no, es una página de descarga.
+  const tag = ext ? `<span class="file">.${ext.toLowerCase()}</span>`
+    : SHORT_RE.test(host) ? `<span class="file bad">intermedio</span>`
+    : `<span class="file page">página</span>`;
+  return `<a class="dl" href="${u}" target="_blank" rel="noopener" title="${u}">${t}</a>` + tag +
     (host ? `<span class="host">${host}</span>` : "");
 }
 

@@ -182,3 +182,5 @@ dialog::backdrop{background:rgba(10,10,15,.45)}
 .body a.dl:hover{filter:brightness(1.1)}
 .host{font-size:.76rem;color:var(--mute);margin-left:4px}
 .file{font:600 .66rem var(--sans);text-transform:uppercase;letter-spacing:.04em;background:var(--ok-soft);color:var(--ok);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.file.page{background:var(--bg2);color:var(--mute)}
+.file.bad{background:var(--err-soft);color:var(--err)}

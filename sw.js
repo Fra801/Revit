@@ -1,5 +1,5 @@
 // Caché de la app para usarla instalada. Subir la versión cada vez que cambie un archivo.
-const C = "revit-v4";
+const C = "revit-v5";
 const FILES = ["./", "index.html", "styles.css", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png",
   "js/app.js", "js/gemini.js", "js/md.js"];
 self.addEventListener("install", e => {

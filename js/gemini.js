@@ -85,13 +85,14 @@ export function hostOf(u) {
  * Manda la conversación y va devolviendo el texto a medida que llega (onText).
  * Devuelve { text, sources, supports, queries, suggest, finish }.
  */
-export async function chatStream({ key, model, contents, system, search, signal, onText }) {
+export async function chatStream({ key, model, contents, system, search, readPages, signal, onText }) {
   const body = {
     contents,
     systemInstruction: { parts: [{ text: system }] },
     generationConfig: { temperature: 1 },
   };
-  if (search) body.tools = [{ google_search: {} }];
+  // google_search busca; url_context deja que el modelo abra las páginas para sacar el enlace real de descarga.
+  if (search) body.tools = readPages ? [{ google_search: {} }, { url_context: {} }] : [{ google_search: {} }];
 
   let resp;
   try {

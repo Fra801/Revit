@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>Revit — chat que busca en la web</title>
-<meta name="description" content="Chat con Gemini que busca en Google y te muestra las fuentes.">
+<title>Revit — buscador de enlaces de descarga</title>
+<meta name="description" content="Decile qué querés descargar y Revit busca los enlaces, priorizando los sitios oficiales.">
 <meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -42,14 +42,14 @@
 
     <section class="thread" id="thread" aria-live="polite">
       <div class="empty" id="empty">
-        <p class="eyebrow">Chat · búsqueda en Google · fuentes</p>
-        <h1>Preguntá lo que sea. <em>Revit lo busca.</em></h1>
-        <p class="lede">Gemini busca en Google, lee los resultados y te responde con las fuentes a la vista.</p>
+        <p class="eyebrow">Buscador de descargas</p>
+        <h1>¿Qué querés descargar? <em>Revit busca el enlace.</em></h1>
+        <p class="lede">Escribí el programa, app, driver o archivo. Revit lo busca en Google y te da los enlaces de descarga, primero los oficiales.</p>
         <div class="starters" id="starters">
-          <button>¿Cuál es la cotización del dólar blue hoy?</button>
-          <button>Resumen de las noticias de hoy en Argentina</button>
-          <button>¿Cómo salió el último partido de la Selección?</button>
-          <button>Últimas novedades de la API de Gemini</button>
+          <button>VLC para Windows 64 bits</button>
+          <button>Driver de la impresora HP LaserJet P1102</button>
+          <button>LibreOffice para Mac</button>
+          <button>Instalador de Python 3 para Windows</button>
         </div>
         <div class="nokey" id="nokey" hidden>
           <p>Para empezar, cargá tu API key de Gemini (la de Google AI Studio).</p>
@@ -60,17 +60,14 @@
 
     <form class="composer" id="composer">
       <div class="box">
-        <textarea id="input" rows="1" placeholder="Preguntá algo…" enterkeyhint="send" autocomplete="off"></textarea>
+        <textarea id="input" rows="1" placeholder="¿Qué querés descargar?" enterkeyhint="send" autocomplete="off"></textarea>
         <div class="box-row">
-          <button type="button" class="toggle on" id="searchToggle" aria-pressed="true" title="Buscar en la web">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg>
-            <span>Buscar en la web</span>
-          </button>
+          <span class="hint">Siempre busca en Google</span>
           <button type="submit" class="send" id="sendBtn" title="Enviar"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
           <button type="button" class="send stop" id="stopBtn" title="Detener" hidden><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg></button>
         </div>
       </div>
-      <p class="fine">Gemini puede equivocarse. Revisá las fuentes.</p>
+      <p class="fine">Revisá que el sitio sea confiable antes de descargar.</p>
     </form>
   </main>
 </div>

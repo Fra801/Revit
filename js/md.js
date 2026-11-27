@@ -32,11 +32,32 @@ export function withCitations(text, supports) {
   return text;
 }
 
+// Extensiones de archivos descargables: el enlace va directo al archivo.
+const FILE_RE = /\.(exe|msi|msix|appx|dmg|pkg|zip|rar|7z|tar|gz|tgz|bz2|xz|apk|xapk|aab|deb|rpm|appimage|flatpak|snap|iso|img|pdf|epub|docx?|xlsx?|pptx?|jar|bin|run|sh)$/i;
+
+function hostOf(u) {
+  try { return new URL(u.replace(/&amp;/g, "&")).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+
+/** Enlace del modelo: los de descarga se ven como botón, con el sitio y si es un archivo directo. */
+function link(t, u) {
+  const plain = u.replace(/&amp;/g, "&");
+  let path = "";
+  try { path = new URL(plain).pathname; } catch { /* URL rara */ }
+  const ext = (path.match(FILE_RE) || [])[1];
+  const dl = ext || /descarg|download|bajar/i.test(t);
+  if (!dl) return `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  const host = hostOf(u);
+  return `<a class="dl" href="${u}" target="_blank" rel="noopener" title="${u}">${t}</a>` +
+    (ext ? `<span class="file">.${ext.toLowerCase()}</span>` : "") +
+    (host ? `<span class="host">${host}</span>` : "");
+}
+
 function inline(s, sources) {
   const codes = [];
   s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0003${codes.length - 1}\u0004`; });
   s = esc(s);
-  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`);
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => link(t, u));
   s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, (_, a, u) => `${a}<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/__([^_]+)__/g, "<strong>$1</strong>");
   s = s.replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<em>$2</em>").replace(/(^|[^_\w])_([^_\s][^_]*?)_(?![_\w])/g, "$1<em>$2</em>");
@@ -98,7 +119,7 @@ export function md(text, sources) {
           items.push({ depth: m[1].length >= 2 ? 1 : 0, text: m[3] });
           i++;
         } else if (lines[i].trim() && /^\s{2,}/.test(lines[i]) && items.length) {
-          items[items.length - 1].text += " " + lines[i].trim();
+          items[items.length - 1].text += "\n" + lines[i].trim();
           i++;
         } else break;
       }
@@ -107,7 +128,7 @@ export function md(text, sources) {
       for (const it of items) {
         if (it.depth && !open) { html += "<ul>"; open = true; }
         if (!it.depth && open) { html += "</ul>"; open = false; }
-        html += `<li>${inline(it.text, sources)}</li>`;
+        html += `<li>${it.text.split("\n").map(t => inline(t, sources)).join("<br>")}</li>`;
       }
       if (open) html += "</ul>";
       out.push(html + `</${tag}>`);

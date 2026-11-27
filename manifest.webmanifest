@@ -1,7 +1,7 @@
 {
-  "name": "Revit — chat que busca en la web",
+  "name": "Revit — buscador de descargas",
   "short_name": "Revit",
-  "description": "Chat con Gemini que busca en Google y te muestra las fuentes.",
+  "description": "Decile qué querés descargar y Revit busca los enlaces, primero los oficiales.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

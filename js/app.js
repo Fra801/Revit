@@ -2,7 +2,7 @@
 import { MODELS, chatWithRetry, probe, hostOf } from "./gemini.js";
 import { md, withCitations, esc } from "./md.js";
 
-export const APP_VERSION = "1";
+export const APP_VERSION = "2";
 
 const $ = s => document.querySelector(s);
 const SKEY = "revit.settings", CKEY = "revit.chats", NKEY = "revit.nosearch";
@@ -14,7 +14,8 @@ const save = (k, v) => {
   catch { return false; }
 };
 
-const S = Object.assign({ key: "", model: MODELS[0][0], search: true }, load(SKEY, {}));
+const S = Object.assign({ key: "", model: MODELS[0][0] }, load(SKEY, {}));
+delete S.search;
 let chats = load(CKEY, []);
 const noSearch = load(NKEY, {}); // modelo → fecha en que falló la búsqueda
 let cur = null;      // chat abierto
@@ -54,12 +55,6 @@ function refreshTop() {
   $("#keyDot").classList.toggle("ok", !!S.key);
   $("#modelLabel").textContent = S.key ? modelName(S.model) : "Cargar API key";
   $("#nokey").hidden = !!S.key;
-  const t = $("#searchToggle");
-  t.classList.toggle("on", S.search);
-  t.setAttribute("aria-pressed", S.search);
-  const blocked = S.search && searchBlocked(S.model);
-  t.classList.toggle("warn", blocked);
-  t.title = blocked ? "Tu clave no pudo buscar con este modelo hace poco: se va a intentar igual" : "Buscar en la web";
 }
 
 function fillModels() {
@@ -146,13 +141,6 @@ $("#wipeBtn").onclick = () => {
   $("#settings").close();
 };
 
-$("#searchToggle").onclick = () => {
-  S.search = !S.search;
-  save(SKEY, S);
-  refreshTop();
-  toast(S.search ? "Búsqueda en la web activada" : "Búsqueda desactivada: responde solo con lo que sabe el modelo");
-};
-
 /* ---------------- lista de chats ---------------- */
 
 function renderList() {
@@ -232,18 +220,18 @@ function fillBot(el, m, last) {
     h += `<div class="queries">${ICON.search}${m.queries.map(q => `<span>${esc(q)}</span>`).join("")}</div>`;
   }
   if (m.pending && !m.text) {
-    h += `<div class="status"><span class="spin"></span>${m.searching ? "Buscando en Google…" : "Pensando…"}</div>`;
+    h += `<div class="status"><span class="spin"></span>${m.searching ? "Buscando enlaces de descarga…" : "Armando la respuesta…"}</div>`;
   }
   if (m.text) h += `<div class="body${m.pending ? " cursor" : ""}">${md(withCitations(m.text, m.supports), m.sources)}</div>`;
   if (m.sources?.length && !m.pending) {
-    h += `<div class="sources"><p class="sources-h">Fuentes</p><div class="src-list">${m.sources.map((s, i) =>
+    h += `<div class="sources"><p class="sources-h">Páginas consultadas</p><div class="src-list">${m.sources.map((s, i) =>
       `<a class="src" href="${esc(s.uri)}" target="_blank" rel="noopener" title="${esc(s.title)}"><b>${i + 1}</b><span>${esc(s.title || hostOf(s.uri))}</span></a>`).join("")}</div></div>`;
   }
   if (m.suggest && !m.pending) h += `<div class="suggest"></div>`;
   if (m.nosearch === "unavailable") {
-    h += `<div class="note">${ICON.warn}<span>Tu API key no pudo buscar en Google con <b>${esc(m.model || "")}</b>, así que respondí sin buscar y la info puede estar desactualizada. <button data-act="settings">Probá otro modelo</button> o activá la facturación en AI Studio.</span></div>`;
+    h += `<div class="note">${ICON.warn}<span>Tu API key no pudo buscar en Google con <b>${esc(m.model || "")}</b>, así que estos enlaces salen de lo que sabe el modelo y no están verificados. <button data-act="settings">Probá otro modelo</button> o activá la facturación en AI Studio.</span></div>`;
   } else if (m.nosearch === "failed") {
-    h += `<div class="note">${ICON.warn}<span>La búsqueda falló esta vez y respondí sin buscar: la info puede estar desactualizada.</span></div>`;
+    h += `<div class="note">${ICON.warn}<span>La búsqueda falló esta vez: estos enlaces no están verificados. Probá de nuevo.</span></div>`;
   }
   if (m.stopped) h += `<div class="note">${ICON.warn}<span>Respuesta detenida.</span></div>`;
   if (m.error) {
@@ -289,13 +277,21 @@ thread.addEventListener("scroll", () => $(".top").classList.toggle("scrolled", t
 function systemPrompt(search) {
   const hoy = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   return [
-    "Sos Revit, un asistente de chat que busca información en la web para responder.",
+    "Sos Revit, un buscador de enlaces de descarga. Tu única tarea es encontrar dónde descargar lo que el usuario pide (programas, apps, drivers, documentos, archivos, actualizaciones) y darle los enlaces.",
     `Hoy es ${hoy}.`,
-    "Respondé en español rioplatense (voseo), salvo que el usuario te escriba en otro idioma: en ese caso, respondé en su idioma.",
+    "Respondé en español rioplatense (voseo), salvo que el usuario te escriba en otro idioma.",
+    "Reglas:",
+    "- Si el pedido no es encontrar una descarga, respondé solo: «Solo busco enlaces de descarga. Decime qué querés descargar.» No respondas otras preguntas ni charles.",
     search
-      ? "Tenés la búsqueda de Google: usala para todo lo que pueda haber cambiado (noticias, precios, cotizaciones, resultados, horarios, versiones, quién ocupa un cargo) y para datos que no sepas con certeza. Basá la respuesta en lo que encontrás; si las fuentes no coinciden, decilo."
-      : "Ahora no tenés búsqueda en la web. Si la pregunta depende de datos actuales, avisá que tu información puede estar desactualizada.",
-    "Empezá directo por la respuesta, sin rodeos. Usá listas o tablas cortas solo si ayudan. No inventes datos, cifras ni enlaces.",
+      ? "- Buscá SIEMPRE en Google antes de responder. Si podés, abrí la página de descarga para sacar el enlace exacto (el del archivo o el de la página de descarga) y la versión actual."
+      : "- Ahora no podés buscar en la web: da solo la página oficial de descarga que conozcas con certeza y avisá en una línea que no pudiste verificar el enlace.",
+    "- Priorizá la página oficial del fabricante o desarrollador y las tiendas oficiales (Microsoft Store, Google Play, App Store, repositorios oficiales, GitHub del proyecto). Si das un sitio que no es oficial, marcalo como «no oficial».",
+    "- No des enlaces de software crackeado, pirateado o con la licencia salteada. Si piden eso, ofrecé la descarga oficial o una alternativa gratuita.",
+    "- Nunca inventes un enlace: escribí solo URLs completas que hayas visto en los resultados o en las páginas que abriste.",
+    "Formato de la respuesta, sin introducción ni cierre:",
+    "Por cada resultado (de 1 a 5, el mejor primero), un ítem de lista así:",
+    "- **Nombre y versión** — [Descargar](URL) · sistema o formato · oficial / no oficial",
+    "Si hace falta, una línea corta debajo con el dato clave (por ejemplo, qué versión elegir). Nada más.",
   ].join("\n");
 }
 
@@ -339,25 +335,33 @@ async function send(text) {
   const chat = cur;
   const model = S.model;
   const base = { key: S.key, model, contents, signal: busy.signal, onText };
-  let wantSearch = S.search;
+  // Siempre se busca. Primero búsqueda + lectura de páginas; si la clave no deja leer páginas, solo búsqueda;
+  // y si tampoco deja buscar, se responde igual sin búsqueda (con aviso).
+  const urlKey = "url:" + model;
+  const tries = [];
+  if (!searchBlocked(urlKey)) tries.push({ search: true, readPages: true });
+  tries.push({ search: true, readPages: false }, { search: false, readPages: false });
   try {
-    let r;
-    bot.searching = wantSearch;
-    paint();
-    try {
-      r = await chatWithRetry({ ...base, system: systemPrompt(wantSearch), search: wantSearch });
-      if (wantSearch) { delete noSearch[model]; save(NKEY, noSearch); }
-    } catch (e) {
-      if (!wantSearch || ["auth", "notfound", "aborted"].includes(e.kind) || busy.signal.aborted) throw e;
-      // La búsqueda no anduvo: se responde igual sin buscar.
+    let r, firstErr = null;
+    for (const t of tries) {
       bot.text = "";
-      bot.searching = false;
+      bot.searching = t.search;
       paint();
-      r = await chatWithRetry({ ...base, system: systemPrompt(false), search: false });
-      const unavailable = e.aboutSearch || e.kind === "quota" || e.kind === "badrequest";
-      bot.nosearch = unavailable ? "unavailable" : "failed";
-      if (unavailable) { noSearch[model] = Date.now(); save(NKEY, noSearch); }
+      try {
+        r = await chatWithRetry({ ...base, system: systemPrompt(t.search), search: t.search, readPages: t.readPages });
+        if (t.search) delete noSearch[model];
+        if (t.readPages) delete noSearch[urlKey];
+        break;
+      } catch (e) {
+        if (["auth", "notfound", "aborted"].includes(e.kind) || busy.signal.aborted || !t.search) throw e;
+        const unavailable = e.aboutSearch || e.kind === "quota" || e.kind === "badrequest";
+        if (t.readPages) { if (unavailable) noSearch[urlKey] = Date.now(); continue; }
+        firstErr = e;
+        if (unavailable) noSearch[model] = Date.now();
+      }
     }
+    save(NKEY, noSearch);
+    if (firstErr) bot.nosearch = (firstErr.aboutSearch || firstErr.kind === "quota" || firstErr.kind === "badrequest") ? "unavailable" : "failed";
     Object.assign(bot, { text: r.text, sources: r.sources, supports: r.supports, queries: r.queries, suggest: r.suggest });
     if (r.finish === "ABORTED") bot.stopped = true;
     else if (r.finish === "MAX_TOKENS") bot.error = "La respuesta quedó cortada por ser muy larga.";
